@@ -18,7 +18,8 @@
 ├── setup.sh
 ├── environment.yml
 ├── requirements.txt
-└── README.md               # 项目概览 → 详情见 docs/GUIDE.md
+├── README.md               # 项目首页（English，GitHub 默认）
+└── README_zh.md            # 项目首页（中文）
 ```
 
 **两条并列的用户入口（Python）：**
