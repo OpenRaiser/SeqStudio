@@ -1,0 +1,14 @@
+# 可复现 Conda 环境基线（与仓库根 setup.sh 一致；Foldseek/BLAST 版本以 bioconda 解析为准）
+name: bioanalysis
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.10
+  - openjdk=11
+  - pip
+  - bioconda::blast=2.16.0
+  - bioconda::foldseek
+  - conda-forge::libstdcxx-ng
+  - pip:
+      - -r requirements.txt

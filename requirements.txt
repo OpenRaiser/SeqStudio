@@ -1,0 +1,9 @@
+# SeqStudio 注释管线最小 Python 依赖（与仓库根 setup.sh 对齐，可按需 pin 精确版本）
+biopython>=1.81
+jinja2>=3.1.0
+openai>=1.30.0
+requests>=2.28.0
+tqdm>=4.65.0
+urllib3>=2.0.0
+# 大体积 UniProt JSON.gz 流式解析（推荐安装以降低内存）
+ijson>=3.2.0

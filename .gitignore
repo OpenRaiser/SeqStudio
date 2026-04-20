@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+
+# Runs & caches
+output/
+logs/
+pdb/
+pdb_*/
+temp_*/
+checkpoint/
+*.log
+
+# Databases & heavy deps (install locally)
+blast_db/
+foldseek_db/
+interproscan/
+
+# Large artifacts
+*.tar.gz
+*.json.gz
+*.jsonl
+
+# Secrets
+.env
+*.pem
+
+# IDE
+.idea/
+.vscode/
+.cursor/
+
+# OS
+.DS_Store
