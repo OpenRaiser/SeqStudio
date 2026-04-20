@@ -6,6 +6,11 @@
 
 # SeqStudio
 
+<p>
+  <a href="README.md"><img src="https://img.shields.io/badge/中文-README-1a1a2e?style=for-the-badge" alt="中文 README"></a>
+  <a href="README_en.md"><img src="https://img.shields.io/badge/English-README_en-1a1a2e?style=for-the-badge" alt="English README"></a>
+</p>
+
 **面向蛋白质功能注释的生成式推理系统** — 在大型语言模型（LLM）框架下编排**序列同源性、结构相似性、结构域架构与跨膜拓扑**等多源证据，将 BLAST、InterProScan、Foldseek、TMHMM 等工具输出**语义化整合**为与专家策展风格一致的结构化注释与自然语言说明（含置信度与证据溯源，可序列化为 JSON / JSONL）。
 
 <p>
