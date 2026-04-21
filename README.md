@@ -30,6 +30,7 @@
   <a href="#methods-and-figures"><b>Methods & figures</b></a> ·
   <a href="#capabilities"><b>Capabilities</b></a> ·
   <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#full-setup"><b>Full setup</b></a> ·
   <a href="#documentation"><b>Documentation</b></a> ·
   <a href="#citation"><b>Citation</b></a>
 </p>
@@ -118,29 +119,63 @@ conda env create -f environment.yml
 conda activate bioanalysis
 pip install -r requirements.txt
 
-bash setup.sh
+bash setup.sh   # long-running: InterProScan tarball, BLAST SwissProt DB, Foldseek DB, conda packages
 ```
 
-`setup.sh` guides or checks BLAST, Foldseek, InterProScan, and other bulky dependencies; runtime depends on your network. **After installation**, configure (see the guide):
+Then complete **[Full setup](#full-setup)** (environment variables, TMHMM, LLM credentials, shell reload). For every flag, path layout, and release policy, use [**`docs/GUIDE.md`**](docs/GUIDE.md).
 
-- `JAVA_HOME` (**Java 11** for InterProScan)
-- **TMHMM** (license restrictions; install locally and add to `PATH` or pass `--tmhmm_path`)
-- **`EXTERNAL_API_KEY`** (optional API URL / model name)
-- Three auxiliary JSON files under **`data/raw_data/`** (Pfam / GO / InterPro) are **bundled** with sensible defaults; updated dumps may be obtained from [**Hugging Face: OpenRaiser/SeqStudio**](https://huggingface.co/datasets/OpenRaiser/SeqStudio)
+<p align="right"><a href="#top">Back to top</a></p>
 
-Sanity check:
+---
+
+<a id="full-setup"></a>
+
+## Full setup: requirements, external tools, and configuration
+
+SeqStudio is **not** a pure-Python library: end-to-end annotation expects **BLAST**, **InterProScan**, **Foldseek**, **TMHMM**, **local sequence/structure databases**, **three auxiliary JSON knowledge files**, and usually an **LLM HTTP API**. Treat setup as **layers**: clone → Python deps → `setup.sh` → manual configuration → verification → real runs.
+
+### What “fully configured” means
+
+| Layer | Purpose |
+|-------|---------|
+| **A. Machine** | Linux-style environment recommended; **tens of GB** free disk for InterProScan extract, SwissProt BLAST DB, and Foldseek DB; stable network for first-time downloads. |
+| **B. Python** | `environment.yml` + `requirements.txt` — core orchestration, clients, and glue code. |
+| **C. `setup.sh`** | Bootstraps **OpenJDK 11** in conda, downloads and unpacks **InterProScan** (version pinned in the script), installs **BLAST 2.16** from Bioconda, builds a **SwissProt** `blastp` database under `blast_db/`, installs **Foldseek** and fetches the **AlphaFold/Swiss-Prot** style DB under `foldseek_db/`, and may append **`BLASTDB`** / **`FOLDSEEK_DB`** to your shell rc. It does **not** install TMHMM, LLM keys, or your own FASTA/PDB/UniProt JSON.gz inputs. |
+| **D. Manual** | Java on `PATH` for InterProScan, **TMHMM** (license), **`EXTERNAL_API_KEY`** (and optional URL/model env vars), ensuring **`BLASTDB`** / **`FOLDSEEK_DB`** are visible in **new** shells after editing rc files. |
+| **E. Data** | **`data/raw_data/*.json`** (Pfam / GO / InterPro) are **shipped in-repo** (~145 MB); override paths via CLI if needed. **UniProt-style `json.gz`** for `seqstudio_pipeline` is **user-supplied**. |
+
+Details, CLI overrides (`--interproscan_path`, `--tmhmm_path`, `--pfam_descriptions_path`, …), and GitHub vs large-artifact policy: [**`docs/GUIDE.md`**](docs/GUIDE.md) §2–§4 and appendix §9.
+
+### Checklist after `setup.sh`
+
+1. **Shell** — `source ~/.bashrc` (or `~/.zshrc`) so **`BLASTDB`** and **`FOLDSEEK_DB`** apply, or export them in the job script.
+2. **`JAVA_HOME` / Java 11** — InterProScan expects Java 11 (conda’s `openjdk=11` is used during setup; keep `java` consistent when you run jobs).
+3. **InterProScan on `PATH`** — default wrapper path in code is relative to repo root, e.g. `interproscan/interproscan-5.75-106.0/interproscan.sh`; adjust **`--interproscan_path`** if you moved the tree.
+4. **TMHMM** — not redistributed here; install under license terms, put **`tmhmm`** on **`PATH`**, or pass **`--tmhmm_path`**.
+5. **Auxiliary JSON** — confirm `data/raw_data/all_pfam_descriptions.json`, `go.json`, `interpro_data.json` exist (or point flags at replacements from [Hugging Face — OpenRaiser/SeqStudio](https://huggingface.co/datasets/OpenRaiser/SeqStudio)).
+6. **LLM API** — `export EXTERNAL_API_KEY="..."` (optional: `EXTERNAL_API_URL`, `EXTERNAL_MODEL_NAME`). Do not commit secrets.
+7. **Optional** — `pip install ijson` for very large streaming JSON.gz; see GUIDE.
+
+### Verify installation
 
 ```bash
-which python blastp foldseek tmhmm interproscan.sh 2>/dev/null || true
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate bioanalysis
+which python blastp foldseek interproscan.sh tmhmm 2>/dev/null || true
+java -version 2>&1 | head -1
+echo "BLASTDB=${BLASTDB:-<unset>}"
+echo "FOLDSEEK_DB=${FOLDSEEK_DB:-<unset>}"
 test -f data/raw_data/go.json && echo "go.json OK" || echo "missing go.json"
 ```
 
-Dry / minimal run (see `--help` for flags such as `--dry_run`):
+### Minimal vs full runs
 
-```bash
-python -m seq_annotation --proteins_root examples --dry_run
-python -m seqstudio_pipeline --help
-```
+| Goal | Command |
+|------|---------|
+| Smoke test (no full tool chain) | `python -m seq_annotation --proteins_root examples --dry_run` |
+| Inspect UniProt pipeline CLI | `python -m seqstudio_pipeline --help` |
+| Real FASTA+PDB annotation | `python -m seq_annotation --proteins_root …` (requires working BLAST / InterProScan / Foldseek / TMHMM per your flags) |
+| Real UniProt JSON.gz shard | `python -m seqstudio_pipeline --input_json_gz … --output_dir …` (requires inputs + API + tools as configured) |
 
 <p align="right"><a href="#top">Back to top</a></p>
 

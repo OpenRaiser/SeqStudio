@@ -30,6 +30,7 @@
   <a href="#方法与图示"><b>方法与图示</b></a> ·
   <a href="#核心能力"><b>核心能力</b></a> ·
   <a href="#快速开始"><b>快速开始</b></a> ·
+  <a href="#完整环境配置"><b>完整环境配置</b></a> ·
   <a href="#文档"><b>文档</b></a> ·
   <a href="#citation"><b>引用</b></a>
 </p>
@@ -110,29 +111,63 @@ conda env create -f environment.yml
 conda activate bioanalysis
 pip install -r requirements.txt
 
-bash setup.sh
+bash setup.sh   # 耗时长：InterProScan 压缩包、BLAST SwissProt 库、Foldseek 库、conda 依赖等
 ```
 
-`setup.sh` 会引导或检查 BLAST、Foldseek、InterProScan 等与体积相关的依赖；耗时与网络环境有关。**完整安装后还须自行配置**（详见手册）：
+接着必须完成 **[完整环境配置](#完整环境配置)**（环境变量、TMHMM、LLM 密钥、重新加载 shell 等）。所有命令行参数、目录约定与发布边界见 [**`docs/GUIDE.md`**](docs/GUIDE.md)。
 
-- `JAVA_HOME`（InterProScan 需 **Java 11**）
-- **TMHMM**（许可证约束，需用户自行获取并加入 `PATH` 或通过参数指定）
-- **`EXTERNAL_API_KEY`**（及可选的 API URL / 模型名）
-- **`data/raw_data/`** 下三份 JSON（Pfam / GO / InterPro 辅助描述）**已随仓库提供**，默认路径即可；亦可从 [**Hugging Face：OpenRaiser/SeqStudio**](https://huggingface.co/datasets/OpenRaiser/SeqStudio) 获取更新版本覆盖
+<p align="right"><a href="#top">返回顶部</a></p>
 
-自检示例：
+---
+
+<a id="完整环境配置"></a>
+
+## 完整环境配置：依赖、外部工具与复现路径
+
+SeqStudio **不是**纯 Python 包：端到端注释依赖 **BLAST、InterProScan、Foldseek、TMHMM**、**本地序列/结构数据库**、**三份辅助 JSON 知识库**，以及通常情况下的 **LLM HTTP API**。建议按 **层次** 理解安装：**克隆 → Python 依赖 → `setup.sh` → 手工配置 → 自检 → 正式跑任务**。
+
+### 「完整可跑」指什么
+
+| 层次 | 作用 |
+|------|------|
+| **A. 机器** | 推荐类 Linux；**预留数十 GB** 磁盘（InterProScan 解压、SwissProt BLAST 库、Foldseek 库）；首次下载需稳定网络。 |
+| **B. Python** | `environment.yml` + `requirements.txt`：编排逻辑、HTTP 客户端与胶水代码。 |
+| **C. `setup.sh`** | 在 conda 中装 **OpenJDK 11**；下载并解压 **InterProScan**（版本见脚本内变量）；从 Bioconda 安装 **BLAST 2.16** 并在 `blast_db/` 构建 **SwissProt** `blastp` 库；安装 **Foldseek** 并拉取 **AlphaFold/Swiss-Prot** 类数据库到 `foldseek_db/`；可能向 shell 配置写入 **`BLASTDB`** / **`FOLDSEEK_DB`**。**不会**自动安装 TMHMM、LLM 密钥、或你自己的 FASTA/PDB/UniProt JSON.gz。 |
+| **D. 手工** | 保证 InterProScan 运行时能用到 **Java 11**；**TMHMM**（许可证）；**`EXTERNAL_API_KEY`**（及可选 URL/模型名）；修改 `~/.bashrc` 等后在新 shell 或作业脚本里可见 **`BLASTDB`** / **`FOLDSEEK_DB`**。 |
+| **E. 数据** | **`data/raw_data/*.json`**（Pfam / GO / InterPro）**已随仓库**（约 145 MB），可用 CLI 覆盖路径；**`seqstudio_pipeline` 用的 UniProt 风格 `json.gz`** 需**自备**。 |
+
+命令行覆盖（如 `--interproscan_path`、`--tmhmm_path`、三份 JSON 路径）、以及「什么能进 GitHub」：见 [**`docs/GUIDE.md`**](docs/GUIDE.md) 第 2–4 节与附录第 9 节。
+
+### `setup.sh` 之后核对清单
+
+1. **Shell**：`source ~/.bashrc`（或 `~/.zshrc`），使 **`BLASTDB`**、**`FOLDSEEK_DB`** 生效，或在作业脚本里显式 `export`。
+2. **Java 11**：InterProScan 需要 Java 11（安装阶段已在 conda 中装 `openjdk=11`；跑任务时保持与文档一致）。
+3. **InterProScan**：默认使用仓库根下相对路径，例如 `interproscan/interproscan-5.75-106.0/interproscan.sh`；若移动目录请用 **`--interproscan_path`**。
+4. **TMHMM**：本仓库不自带；在许可条件下安装，将 **`tmhmm`** 加入 **`PATH`**，或传 **`--tmhmm_path`**。
+5. **三份辅助 JSON**：确认 `data/raw_data/` 下 `all_pfam_descriptions.json`、`go.json`、`interpro_data.json` 存在；更新版可从 [Hugging Face：OpenRaiser/SeqStudio](https://huggingface.co/datasets/OpenRaiser/SeqStudio) 下载覆盖。
+6. **LLM API**：`export EXTERNAL_API_KEY="..."`（可选 `EXTERNAL_API_URL`、`EXTERNAL_MODEL_NAME`）。**禁止**将密钥写入仓库。
+7. **可选**：超大 `json.gz` 建议 `pip install ijson`，见 GUIDE。
+
+### 自检命令
 
 ```bash
-which python blastp foldseek tmhmm interproscan.sh 2>/dev/null || true
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate bioanalysis
+which python blastp foldseek interproscan.sh tmhmm 2>/dev/null || true
+java -version 2>&1 | head -1
+echo "BLASTDB=${BLASTDB:-<未设置>}"
+echo "FOLDSEEK_DB=${FOLDSEEK_DB:-<未设置>}"
 test -f data/raw_data/go.json && echo "go.json OK" || echo "缺少 go.json"
 ```
 
-最小干跑（不触发完整外部工具链时可用 `--dry_run` 等，以 `--help` 为准）：
+### 最小验证 vs 完整跑通
 
-```bash
-python -m seq_annotation --proteins_root examples --dry_run
-python -m seqstudio_pipeline --help
-```
+| 目的 | 命令 |
+|------|------|
+| 干跑 / 冒烟（不跑全工具链） | `python -m seq_annotation --proteins_root examples --dry_run` |
+| 查看 UniProt 管线参数 | `python -m seqstudio_pipeline --help` |
+| 正式 FASTA+PDB 注释 | `python -m seq_annotation --proteins_root …`（需 BLAST / InterProScan / Foldseek / TMHMM 等按你的开关可用） |
+| 正式 UniProt JSON.gz 分片 | `python -m seqstudio_pipeline --input_json_gz … --output_dir …`（需输入数据、API 与工具均已配置） |
 
 <p align="right"><a href="#top">返回顶部</a></p>
 
