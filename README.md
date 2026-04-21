@@ -8,7 +8,7 @@
 
 <p>
   <a href="README_zh.md"><img src="https://img.shields.io/badge/中文-README_zh-1a1a2e?style=for-the-badge" alt="Chinese README"></a>
-  <a href="README.md"><img src="https://img.shields.io/badge/English-README-1a1a2e?style=for-the-badge" alt="English README (default)"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/English-README-1a1a2e?style=for-the-badge" alt="English README"></a>
 </p>
 
 **A generative reasoning system for protein functional annotation** — SeqStudio orchestrates heterogeneous evidence from **sequence homology, structural similarity, domain architecture, and membrane topology** within an LLM framework, semantically integrating outputs from BLAST, InterProScan, Foldseek, and TMHMM into structured annotations and natural-language narratives (with confidence scores and provenance), serializable as JSON / JSONL.
@@ -20,17 +20,11 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Python-3.10-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Conda-bioanalysis-44A833?style=for-the-badge&logo=anaconda&logoColor=white" alt="Conda">
-  <img src="https://img.shields.io/badge/License-MIT-16A34A?style=for-the-badge" alt="License">
-</p>
-
-<p>
   <a href="#overview"><b>Overview</b></a> ·
   <a href="#methods-and-figures"><b>Methods & figures</b></a> ·
   <a href="#capabilities"><b>Capabilities</b></a> ·
   <a href="#quick-start"><b>Quick start</b></a> ·
-  <a href="#full-setup"><b>Full setup</b></a> ·
+  <a href="#installation"><b>Installation</b></a> ·
   <a href="#documentation"><b>Documentation</b></a> ·
   <a href="#citation"><b>Citation</b></a>
 </p>
@@ -45,9 +39,9 @@
 
 The rapid growth of sequencing and structure prediction has made **functional annotation** a persistent bottleneck. Classical **pattern-matching** pipelines (similarity search, domain signatures, rule propagation) excel at detecting **isolated signals**, yet they rarely reconcile heterogeneous or conflicting evidence into **mechanistic**, curator-style narratives as in UniProtKB/Swiss-Prot.
 
-**SeqStudio** organizes these computational signals into a unified, multi-view evidence object and performs conditional generation under an LLM with **explicit tool outputs and a constrained schema**: on Swiss-Prot, consistency with expert curation exceeds **91%** across six functional dimensions; performance remains stable on **2025 newly deposited** sequences held out from foundation-model training corpora, supporting **reasoning-based generalization rather than memorization**. On large-scale, sparsely annotated UniProtKB/TrEMBL–like sets, median filled functional fields can rise from roughly **1–3** to **5–6**, with self-reported confidence enabling triage and large savings versus fully manual curation (see the manuscript for details).
+**SeqStudio** organizes these computational signals into a unified, multi-view evidence object and performs conditional generation under an LLM with **explicit tool outputs and a constrained schema**. Reported evaluations include **>91%** consistency with Swiss-Prot across six functional dimensions, stable behaviour on **2025 newly deposited** sequences held out from foundation-model training corpora, and large-scale enrichment on UniProtKB/TrEMBL–like data (median filled functional fields from roughly **1–3** to **5–6**, with confidence-based triage). See the **manuscript** linked below for full benchmarks and methodology.
 
-**This repository** ships a **reproducible annotation software stack** for local or cluster use: evidence collection, GO/Pfam semantic enrichment, prompt orchestration, structured prediction, and JSONL export. Web interfaces, large-scale benchmark harnesses, and ablation plots described in the paper are distributed separately where applicable; this tree focuses on **two executable entry points** for installation, auditing, and downstream development.
+**This repository** provides a **reproducible annotation stack** you can run on a workstation or cluster: evidence collection, GO/Pfam semantic enrichment, prompt orchestration, structured prediction, and JSONL export. Use the two CLI entry points below to annotate **FASTA + PDB** bundles or **UniProt-style JSON.gz** shards.
 
 <p align="right"><a href="#top">Back to top</a></p>
 
@@ -61,7 +55,7 @@ The rapid growth of sequencing and structure prediction has made **functional an
 
 <div align="center">
 
-<img src="assets/teaser_readme.png" alt="SeqStudio teaser: traditional tools vs this work" width="95%" />
+<img src="assets/teaser_readme.png" alt="SeqStudio teaser: traditional tools vs SeqStudio" width="95%" />
 
 <p><sub>Traditional approaches (BLAST, InterProScan, UniRule/ARBA, etc.) retrieve fragmented signals by similarity or rules; SeqStudio integrates these sources in a generative reasoning framework aimed at expert-like judgment.</sub></p>
 
@@ -77,7 +71,7 @@ The rapid growth of sequencing and structure prediction has made **functional an
 
 </div>
 
-**Evidence views (aligned with the paper Methods)**
+**Evidence sources**
 
 | View | Typical tools / sources | Role |
 |------|-------------------------|------|
@@ -86,7 +80,7 @@ The rapid growth of sequencing and structure prediction has made **functional an
 | 3D fold | Foldseek | Fold-level neighbors when sequence similarity is weak |
 | Topology & membranes | TMHMM | TM segment count and topology; constraints on localization and class |
 
-**Structured outputs** cover multiple functional dimensions (e.g. protein family, molecular function, enzyme information, pathways, subcellular location, structural class). Each field includes a **confidence** score and **support** provenance (motifs, GO IDs, tool sources) for database ingestion and human review.
+**Structured outputs** cover multiple functional dimensions (e.g. protein family, molecular function, enzyme information, pathways, subcellular location, structural class). Each field includes a **confidence** score and **support** provenance (motifs, GO IDs, tool sources) for downstream databases and review.
 
 <p align="right"><a href="#top">Back to top</a></p>
 
@@ -96,12 +90,12 @@ The rapid growth of sequencing and structure prediction has made **functional an
 
 ## Core capabilities
 
-| Input | Entry command | Notes |
-|-------|---------------|-------|
-| **FASTA + PDB** (one subdirectory per protein, or flat pairs under `data/datasets/`) | `python -m seq_annotation` | Optional Bash: `bash scripts/run_fasta_pdb_annotation.sh` |
-| **UniProt-style JSON.gz** (gzip JSON with `results` array, etc.) | `python -m seqstudio_pipeline` | See `scripts/run_uniprot_json_gz_shards.example.sh` for sharded runs |
+| Input | Command | Notes |
+|-------|---------|-------|
+| **FASTA + PDB** (one subdirectory per protein, or flat pairs under `data/datasets/`) | `python -m seq_annotation` | Optional helper: `bash scripts/run_fasta_pdb_annotation.sh` |
+| **UniProt-style JSON.gz** (gzip JSON with `results` array, etc.) | `python -m seqstudio_pipeline` | Sharded runs: `scripts/run_uniprot_json_gz_shards.example.sh` |
 
-Implementations live in **`seq_annotation/`** and **`seqstudio_pipeline/`**; shared code is under **`utils/`** and **`tools/`**. There is **no** root-level `seqstudio_pipeline.py` to avoid import/name clashes with the **`seqstudio_pipeline/`** package.
+Code lives in packages **`seq_annotation/`** and **`seqstudio_pipeline/`**, with shared utilities under **`utils/`** and **`tools/`**. Use **`python -m seqstudio_pipeline`** (there is no standalone `seqstudio_pipeline.py` at the repo root).
 
 <p align="right"><a href="#top">Back to top</a></p>
 
@@ -119,44 +113,44 @@ conda env create -f environment.yml
 conda activate bioanalysis
 pip install -r requirements.txt
 
-bash setup.sh   # long-running: InterProScan tarball, BLAST SwissProt DB, Foldseek DB, conda packages
+bash setup.sh
 ```
 
-Then complete **[Full setup](#full-setup)** (environment variables, TMHMM, LLM credentials, shell reload). For every flag, path layout, and release policy, use [**`docs/GUIDE.md`**](docs/GUIDE.md).
+The first `setup.sh` run downloads large archives (InterProScan, BLAST Swiss-Prot database, Foldseek database, etc.) and can take substantial time and disk space. Then finish the steps in **[Installation](#installation)** (Java, TMHMM, API keys, shell environment). Command-line flags, directory layout, and data layout are documented in [**`docs/GUIDE.md`**](docs/GUIDE.md).
 
 <p align="right"><a href="#top">Back to top</a></p>
 
 ---
 
-<a id="full-setup"></a>
+<a id="installation"></a>
 
-## Full setup: requirements, external tools, and configuration
+## Installation
 
-SeqStudio is **not** a pure-Python library: end-to-end annotation expects **BLAST**, **InterProScan**, **Foldseek**, **TMHMM**, **local sequence/structure databases**, **three auxiliary JSON knowledge files**, and usually an **LLM HTTP API**. Treat setup as **layers**: clone → Python deps → `setup.sh` → manual configuration → verification → real runs.
+SeqStudio is **not** a pure Python library: full runs expect **BLAST**, **InterProScan**, **Foldseek**, **TMHMM**, local sequence/structure databases, **three auxiliary JSON files** (Pfam / GO / InterPro metadata, shipped in-repo), and typically an **LLM HTTP API**. Treat setup as layers: Python environment → `setup.sh` → manual configuration → verification.
 
-### What “fully configured” means
+### What you need
 
-| Layer | Purpose |
-|-------|---------|
-| **A. Machine** | Linux-style environment recommended; **tens of GB** free disk for InterProScan extract, SwissProt BLAST DB, and Foldseek DB; stable network for first-time downloads. |
-| **B. Python** | `environment.yml` + `requirements.txt` — core orchestration, clients, and glue code. |
-| **C. `setup.sh`** | Bootstraps **OpenJDK 11** in conda, downloads and unpacks **InterProScan** (version pinned in the script), installs **BLAST 2.16** from Bioconda, builds a **SwissProt** `blastp` database under `blast_db/`, installs **Foldseek** and fetches the **AlphaFold/Swiss-Prot** style DB under `foldseek_db/`, and may append **`BLASTDB`** / **`FOLDSEEK_DB`** to your shell rc. It does **not** install TMHMM, LLM keys, or your own FASTA/PDB/UniProt JSON.gz inputs. |
-| **D. Manual** | Java on `PATH` for InterProScan, **TMHMM** (license), **`EXTERNAL_API_KEY`** (and optional URL/model env vars), ensuring **`BLASTDB`** / **`FOLDSEEK_DB`** are visible in **new** shells after editing rc files. |
-| **E. Data** | **`data/raw_data/*.json`** (Pfam / GO / InterPro) are **shipped in-repo** (~145 MB); override paths via CLI if needed. **UniProt-style `json.gz`** for `seqstudio_pipeline` is **user-supplied**. |
+| Layer | What it provides |
+|-------|-------------------|
+| **Host** | Linux recommended; **tens of GB** free disk for InterProScan, Swiss-Prot BLAST DB, and Foldseek DB; stable network for first-time downloads. |
+| **Python** | `environment.yml` + `requirements.txt` — orchestration, HTTP clients, and glue code. |
+| **`setup.sh`** | OpenJDK 11 in conda, InterProScan download/extract (version pinned in the script), BLAST 2.16 + Swiss-Prot `blastp` DB under `blast_db/`, Foldseek + structure DB under `foldseek_db/`, and may append **`BLASTDB`** / **`FOLDSEEK_DB`** to your shell rc. Does **not** install TMHMM, LLM credentials, or your own FASTA/PDB/UniProt JSON.gz inputs. |
+| **Manual** | **Java 11** for InterProScan; **TMHMM** (license from the vendor); **`EXTERNAL_API_KEY`** (optional `EXTERNAL_API_URL`, `EXTERNAL_MODEL_NAME`); reload shell or export **`BLASTDB`** / **`FOLDSEEK_DB`** in job scripts. |
+| **Data** | **`data/raw_data/*.json`** (~145 MB) ship with the repo; override paths via CLI if needed. **UniProt-style `json.gz`** for `seqstudio_pipeline` is supplied by you. |
 
-Details, CLI overrides (`--interproscan_path`, `--tmhmm_path`, `--pfam_descriptions_path`, …), and GitHub vs large-artifact policy: [**`docs/GUIDE.md`**](docs/GUIDE.md) §2–§4 and appendix §9.
+For tool paths (`--interproscan_path`, `--tmhmm_path`, …), optional **`ijson`** for huge JSON.gz, and repository data policy, see [**`docs/GUIDE.md`**](docs/GUIDE.md).
 
-### Checklist after `setup.sh`
+### After `setup.sh`
 
-1. **Shell** — `source ~/.bashrc` (or `~/.zshrc`) so **`BLASTDB`** and **`FOLDSEEK_DB`** apply, or export them in the job script.
-2. **`JAVA_HOME` / Java 11** — InterProScan expects Java 11 (conda’s `openjdk=11` is used during setup; keep `java` consistent when you run jobs).
-3. **InterProScan on `PATH`** — default wrapper path in code is relative to repo root, e.g. `interproscan/interproscan-5.75-106.0/interproscan.sh`; adjust **`--interproscan_path`** if you moved the tree.
-4. **TMHMM** — not redistributed here; install under license terms, put **`tmhmm`** on **`PATH`**, or pass **`--tmhmm_path`**.
-5. **Auxiliary JSON** — confirm `data/raw_data/all_pfam_descriptions.json`, `go.json`, `interpro_data.json` exist (or point flags at replacements from [Hugging Face — OpenRaiser/SeqStudio](https://huggingface.co/datasets/OpenRaiser/SeqStudio)).
-6. **LLM API** — `export EXTERNAL_API_KEY="..."` (optional: `EXTERNAL_API_URL`, `EXTERNAL_MODEL_NAME`). Do not commit secrets.
-7. **Optional** — `pip install ijson` for very large streaming JSON.gz; see GUIDE.
+1. Reload shell config (`source ~/.bashrc` or equivalent) so **`BLASTDB`** and **`FOLDSEEK_DB`** are set, or export them in your job script.  
+2. Confirm **Java 11** is what InterProScan sees (`java -version`).  
+3. **InterProScan** — default layout is under `interproscan/` at the repo root after `setup.sh`; use **`--interproscan_path`** if you install elsewhere.  
+4. **TMHMM** — install under its license; add **`tmhmm`** to **`PATH`** or pass **`--tmhmm_path`**.  
+5. **Auxiliary JSON** — `data/raw_data/all_pfam_descriptions.json`, `go.json`, `interpro_data.json`; updates from [Hugging Face — OpenRaiser/SeqStudio](https://huggingface.co/datasets/OpenRaiser/SeqStudio).  
+6. **LLM API** — `export EXTERNAL_API_KEY="..."`; keep secrets out of git.  
+7. **Optional** — `pip install ijson` for streaming very large JSON.gz (see GUIDE).
 
-### Verify installation
+### Verify
 
 ```bash
 source "$(conda info --base)/etc/profile.d/conda.sh"
@@ -168,14 +162,14 @@ echo "FOLDSEEK_DB=${FOLDSEEK_DB:-<unset>}"
 test -f data/raw_data/go.json && echo "go.json OK" || echo "missing go.json"
 ```
 
-### Minimal vs full runs
+### Example commands
 
 | Goal | Command |
 |------|---------|
 | Smoke test (no full tool chain) | `python -m seq_annotation --proteins_root examples --dry_run` |
-| Inspect UniProt pipeline CLI | `python -m seqstudio_pipeline --help` |
-| Real FASTA+PDB annotation | `python -m seq_annotation --proteins_root …` (requires working BLAST / InterProScan / Foldseek / TMHMM per your flags) |
-| Real UniProt JSON.gz shard | `python -m seqstudio_pipeline --input_json_gz … --output_dir …` (requires inputs + API + tools as configured) |
+| UniProt pipeline CLI | `python -m seqstudio_pipeline --help` |
+| FASTA + PDB annotation | `python -m seq_annotation --proteins_root …` |
+| UniProt JSON.gz shard | `python -m seqstudio_pipeline --input_json_gz … --output_dir …` |
 
 <p align="right"><a href="#top">Back to top</a></p>
 
@@ -187,7 +181,7 @@ test -f data/raw_data/go.json && echo "go.json OK" || echo "missing go.json"
 
 | File | Contents |
 |------|----------|
-| [**`docs/GUIDE.md`**](docs/GUIDE.md) | **Single source of truth** (install, env vars, both pipelines, data, release notes) |
+| [**`docs/GUIDE.md`**](docs/GUIDE.md) | Install, environment variables, both pipelines, data, release notes |
 | [**`docs/LAYOUT.md`**](docs/LAYOUT.md) | Directory tree and command map |
 | [**`docs/README.md`**](docs/README.md) | Doc index |
 
